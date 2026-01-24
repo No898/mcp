@@ -1,0 +1,6 @@
+# Project Instructions for Claude
+
+## Git Commits
+
+- All commits must be authored only by the current git user
+- Do NOT add "Co-Authored-By: Claude" or any Claude co-author line to commit messages
