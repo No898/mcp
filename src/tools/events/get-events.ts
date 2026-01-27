@@ -1,15 +1,13 @@
 import { z } from "zod";
+import { addNumericParam, addPageParam, addStringParam } from "../../utils/params.js";
+import { dateSchema } from "../../schemas/common.js";
 import type { ToolDefinition } from "../types.js";
 
 const inputSchema = z.object({
-  date_from: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
+  date_from: dateSchema
     .optional()
     .describe("Filter by start date (YYYY-MM-DD)"),
-  date_to: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
+  date_to: dateSchema
     .optional()
     .describe("Filter by end date (YYYY-MM-DD)"),
   project_id: z
@@ -35,10 +33,10 @@ export const getEventsTool: ToolDefinition<typeof inputSchema> = {
   },
   handler: async (args, client) => {
     const params: Record<string, string> = {};
-    if (args.date_from) params.date_from = args.date_from;
-    if (args.date_to) params.date_to = args.date_to;
-    if (args.project_id) params.project_id = String(args.project_id);
-    if (args.page !== undefined) params.p = String(args.page);
+    addStringParam(params, "date_from", args.date_from);
+    addStringParam(params, "date_to", args.date_to);
+    addNumericParam(params, "project_id", args.project_id);
+    addPageParam(params, args.page);
     return client.get("/events", params);
   },
 };

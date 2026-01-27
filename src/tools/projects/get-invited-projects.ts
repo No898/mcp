@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { addOrderParams } from "../../utils/params.js";
 import type { ToolDefinition } from "../types.js";
 
 const inputSchema = z.object({
@@ -19,8 +20,7 @@ export const getInvitedProjectsTool: ToolDefinition<typeof inputSchema> = {
   },
   handler: async (args, client) => {
     const params: Record<string, string> = {};
-    if (args.order_by) params.order_by = args.order_by;
-    if (args.order) params.order = args.order;
+    addOrderParams(params, args.order_by, args.order);
     return client.get("/invited-projects", params);
   },
 };

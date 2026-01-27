@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { dateSchema } from "../../schemas/common.js";
 import type { ToolDefinition } from "../types.js";
 
 const inputSchema = z.object({
@@ -11,15 +12,11 @@ const inputSchema = z.object({
     .nullable()
     .optional()
     .describe("ID of user to assign as worker (null to unassign)"),
-  due_date: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
+  due_date: dateSchema
     .nullable()
     .optional()
     .describe("Due date in YYYY-MM-DD format (null to clear)"),
-  due_date_end: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
+  due_date_end: dateSchema
     .nullable()
     .optional()
     .describe("End of due date range in YYYY-MM-DD format (null to clear)"),

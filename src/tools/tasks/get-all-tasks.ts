@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ToolDefinition } from "../types.js";
+import { addOrderParams, addPageParam } from "../../utils/params.js";
 
 const inputSchema = z.object({
   order_by: z
@@ -19,9 +20,8 @@ export const getAllTasksTool: ToolDefinition<typeof inputSchema> = {
   },
   handler: async (args, client) => {
     const params: Record<string, string> = {};
-    if (args.order_by) params.order_by = args.order_by;
-    if (args.order) params.order = args.order;
-    if (args.page !== undefined) params.p = String(args.page);
+    addOrderParams(params, args.order_by, args.order);
+    addPageParam(params, args.page);
     return client.get("/all-tasks", params);
   },
 };

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { addOrderParams, addPageParam } from "../../utils/params.js";
 import type { ToolDefinition } from "../types.js";
 
 const inputSchema = z.object({
@@ -21,9 +22,8 @@ export const getTasksByTasklistTool: ToolDefinition<typeof inputSchema> = {
   },
   handler: async (args, client) => {
     const params: Record<string, string> = {};
-    if (args.order_by) params.order_by = args.order_by;
-    if (args.order) params.order = args.order;
-    if (args.page !== undefined) params.p = String(args.page);
+    addOrderParams(params, args.order_by, args.order);
+    addPageParam(params, args.page);
     return client.get(
       `/project/${args.project_id}/tasklist/${args.tasklist_id}/tasks`,
       params

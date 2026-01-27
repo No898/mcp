@@ -1,12 +1,11 @@
 import { z } from "zod";
+import { dateSchema } from "../../schemas/common.js";
 import type { ToolDefinition } from "../types.js";
 
 const inputSchema = z.object({
   task_id: z.number().int().positive().describe("The task ID"),
   minutes: z.number().int().positive().describe("Duration in minutes"),
-  date_reported: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
+  date_reported: dateSchema
     .optional()
     .describe("Date of the work report (YYYY-MM-DD)"),
   worker_id: z

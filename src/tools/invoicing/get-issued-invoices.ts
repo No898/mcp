@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { addNumericParam, addPageParam } from "../../utils/params.js";
 import type { ToolDefinition } from "../types.js";
 
 const inputSchema = z.object({
@@ -25,8 +26,8 @@ export const getIssuedInvoicesTool: ToolDefinition<typeof inputSchema> = {
   },
   handler: async (args, client) => {
     const params: Record<string, string> = {};
-    if (args.project_id) params.project_id = String(args.project_id);
-    if (args.page !== undefined) params.p = String(args.page);
+    addNumericParam(params, "project_id", args.project_id);
+    addPageParam(params, args.page);
     return client.get("/issued-invoices", params);
   },
 };

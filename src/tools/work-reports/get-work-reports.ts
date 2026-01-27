@@ -1,5 +1,11 @@
 import { z } from "zod";
+import { dateSchema } from "../../schemas/common.js";
 import type { ToolDefinition } from "../types.js";
+import {
+  addArrayParams,
+  addPageParam,
+  addStringParam,
+} from "../../utils/params.js";
 
 const inputSchema = z.object({
   projects_ids: z
@@ -14,24 +20,16 @@ const inputSchema = z.object({
     .array(z.number().int().positive())
     .optional()
     .describe("Filter by task IDs"),
-  date_reported_from: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
+  date_reported_from: dateSchema
     .optional()
     .describe("Filter by date reported start (YYYY-MM-DD)"),
-  date_reported_to: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
+  date_reported_to: dateSchema
     .optional()
     .describe("Filter by date reported end (YYYY-MM-DD)"),
-  date_add_from: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
+  date_add_from: dateSchema
     .optional()
     .describe("Filter by creation date start (YYYY-MM-DD)"),
-  date_add_to: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
+  date_add_to: dateSchema
     .optional()
     .describe("Filter by creation date end (YYYY-MM-DD)"),
   page: z
@@ -51,26 +49,14 @@ export const getWorkReportsTool: ToolDefinition<typeof inputSchema> = {
   },
   handler: async (args, client) => {
     const params: Record<string, string> = {};
-    if (args.projects_ids) {
-      args.projects_ids.forEach((id, i) => {
-        params[`projects_ids[${i}]`] = String(id);
-      });
-    }
-    if (args.users_ids) {
-      args.users_ids.forEach((id, i) => {
-        params[`users_ids[${i}]`] = String(id);
-      });
-    }
-    if (args.tasks_ids) {
-      args.tasks_ids.forEach((id, i) => {
-        params[`tasks_ids[${i}]`] = String(id);
-      });
-    }
-    if (args.date_reported_from) params["date_reported_range[date_from]"] = args.date_reported_from;
-    if (args.date_reported_to) params["date_reported_range[date_to]"] = args.date_reported_to;
-    if (args.date_add_from) params["date_add_range[date_from]"] = args.date_add_from;
-    if (args.date_add_to) params["date_add_range[date_to]"] = args.date_add_to;
-    if (args.page !== undefined) params.p = String(args.page);
+    addArrayParams(params, "projects_ids", args.projects_ids);
+    addArrayParams(params, "users_ids", args.users_ids);
+    addArrayParams(params, "tasks_ids", args.tasks_ids);
+    addStringParam(params, "date_reported_range[date_from]", args.date_reported_from);
+    addStringParam(params, "date_reported_range[date_to]", args.date_reported_to);
+    addStringParam(params, "date_add_range[date_from]", args.date_add_from);
+    addStringParam(params, "date_add_range[date_to]", args.date_add_to);
+    addPageParam(params, args.page);
     return client.get("/work-reports", params);
   },
 };

@@ -1,16 +1,13 @@
 import { z } from "zod";
+import { dateTimeSchema } from "../../schemas/common.js";
 import type { ToolDefinition } from "../types.js";
 
 const inputSchema = z.object({
   work_report_id: z.number().int().positive().describe("The work report ID"),
-  date_from: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/)
+  date_from: dateTimeSchema
     .optional()
     .describe("Start time in ISO format (YYYY-MM-DDTHH:MM:SS)"),
-  date_to: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/)
+  date_to: dateTimeSchema
     .optional()
     .describe("End time in ISO format (YYYY-MM-DDTHH:MM:SS)"),
   note: z.string().optional().describe("Optional note for the work report"),

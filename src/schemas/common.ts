@@ -1,5 +1,13 @@
 import { z } from "zod";
 
+/**
+ * Schema conventions for Freelo MCP tools:
+ *
+ * - Create schemas: use `.optional()` — omit the field to use the default.
+ * - Update schemas: use `.nullable().optional()` — pass `null` to clear
+ *   a value, omit to leave unchanged.
+ */
+
 // ============================================================================
 // Identifier Schemas
 // ============================================================================

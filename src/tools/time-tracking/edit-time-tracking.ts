@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { dateTimeSchema } from "../../schemas/common.js";
 import type { ToolDefinition } from "../types.js";
 
 const inputSchema = z.object({
@@ -7,14 +8,8 @@ const inputSchema = z.object({
     .int()
     .positive()
     .describe("The task ID to edit time tracking for"),
-  date_from: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/)
-    .describe("Start time in ISO format (YYYY-MM-DDTHH:MM:SS)"),
-  date_to: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/)
-    .describe("End time in ISO format (YYYY-MM-DDTHH:MM:SS)"),
+  date_from: dateTimeSchema.describe("Start time in ISO format (YYYY-MM-DDTHH:MM:SS)"),
+  date_to: dateTimeSchema.describe("End time in ISO format (YYYY-MM-DDTHH:MM:SS)"),
   note: z.string().optional().describe("Optional note for the time entry"),
 });
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { addPageParam } from "../../utils/params.js";
 import type { ToolDefinition } from "../types.js";
 
 const inputSchema = z.object({
@@ -19,7 +20,7 @@ export const getNotificationsTool: ToolDefinition<typeof inputSchema> = {
   },
   handler: async (args, client) => {
     const params: Record<string, string> = {};
-    if (args.page !== undefined) params.p = String(args.page);
+    addPageParam(params, args.page);
     return client.get("/notifications", params);
   },
 };

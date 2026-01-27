@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { addNumericParam, addPageParam } from "../../utils/params.js";
 import type { ToolDefinition } from "../types.js";
 
 const inputSchema = z.object({
@@ -31,9 +32,9 @@ export const getFilesTool: ToolDefinition<typeof inputSchema> = {
   },
   handler: async (args, client) => {
     const params: Record<string, string> = {};
-    if (args.project_id) params.project_id = String(args.project_id);
-    if (args.task_id) params.task_id = String(args.task_id);
-    if (args.page !== undefined) params.p = String(args.page);
+    addNumericParam(params, "project_id", args.project_id);
+    addNumericParam(params, "task_id", args.task_id);
+    addPageParam(params, args.page);
     return client.get("/files", params);
   },
 };

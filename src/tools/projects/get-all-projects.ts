@@ -1,5 +1,10 @@
 import { z } from "zod";
 import type { ToolDefinition } from "../types.js";
+import {
+  addArrayParams,
+  addOrderParams,
+  addPageParam,
+} from "../../utils/params.js";
 
 const inputSchema = z.object({
   order_by: z
@@ -32,24 +37,11 @@ export const getAllProjectsTool: ToolDefinition<typeof inputSchema> = {
   },
   handler: async (args, client) => {
     const params: Record<string, string> = {};
-    if (args.order_by) params.order_by = args.order_by;
-    if (args.order) params.order = args.order;
-    if (args.tags) {
-      args.tags.forEach((tag, i) => {
-        params[`tags[${i}]`] = tag;
-      });
-    }
-    if (args.states_ids) {
-      args.states_ids.forEach((id, i) => {
-        params[`states_ids[${i}]`] = String(id);
-      });
-    }
-    if (args.users_ids) {
-      args.users_ids.forEach((id, i) => {
-        params[`users_ids[${i}]`] = String(id);
-      });
-    }
-    if (args.page !== undefined) params.p = String(args.page);
+    addOrderParams(params, args.order_by, args.order);
+    addArrayParams(params, "tags", args.tags);
+    addArrayParams(params, "states_ids", args.states_ids);
+    addArrayParams(params, "users_ids", args.users_ids);
+    addPageParam(params, args.page);
     return client.get("/all-projects", params);
   },
 };

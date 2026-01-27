@@ -1,12 +1,10 @@
 import { z } from "zod";
+import { dateSchema } from "../../schemas/common.js";
 import type { ToolDefinition } from "../types.js";
 
 const inputSchema = z.object({
   user_id: z.number().int().positive().describe("The user ID"),
-  date_to: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .describe("End date of out-of-office period (YYYY-MM-DD)"),
+  date_to: dateSchema.describe("End date of out-of-office period (YYYY-MM-DD)"),
   message: z.string().optional().describe("Out-of-office message"),
 });
 
