@@ -71,6 +71,47 @@ If you're developing locally:
 }
 ```
 
+## Using Docker
+
+For enhanced security without npm supply chain risks:
+
+```json
+{
+  "mcpServers": {
+    "freelo": {
+      "command": "docker",
+      "args": [
+        "run", "-i", "--rm",
+        "-e", "FREELO_EMAIL=your@email.com",
+        "-e", "FREELO_API_KEY=your_api_key",
+        "-e", "FREELO_USER_AGENT=ClaudeDesktop/1.0",
+        "ghcr.io/freeloapp/mcp"
+      ]
+    }
+  }
+}
+```
+
+> **Note:** The `-i` flag is required for MCP stdio transport. Docker must be installed and running on your system.
+
+### Pinning a specific version
+
+```json
+{
+  "mcpServers": {
+    "freelo": {
+      "command": "docker",
+      "args": [
+        "run", "-i", "--rm",
+        "-e", "FREELO_EMAIL=your@email.com",
+        "-e", "FREELO_API_KEY=your_api_key",
+        "ghcr.io/freeloapp/mcp:1.0.0"
+      ]
+    }
+  }
+}
+```
+
 ## Getting Your API Key
 
 1. Log in to [Freelo](https://app.freelo.io)

@@ -4,16 +4,26 @@
 
 Claude Code supports multiple ways to configure MCP servers.
 
-### Method 1: Via Settings UI
+### Method 1: Via CLI Command (Recommended)
+
+The easiest way to add the Freelo MCP server:
+
+```bash
+claude mcp add freelo -- npx @freeloapp/mcp
+```
+
+Then set environment variables in your shell profile (see [Environment Variables](#environment-variables) below).
+
+### Method 2: Via Settings UI
 
 1. Open Claude Code settings
 2. Navigate to **MCP Servers**
 3. Click **Add Server**
 4. Enter the configuration details
 
-### Method 2: Via Configuration File
+### Method 3: Via Configuration File
 
-Add to your Claude Code MCP settings file:
+Add to your Claude Code MCP settings file (`~/.claude/mcp.json`):
 
 ```json
 {
@@ -31,7 +41,7 @@ Add to your Claude Code MCP settings file:
 }
 ```
 
-### Method 3: Project-Level Configuration
+### Method 4: Project-Level Configuration
 
 Create a `.claude/mcp.json` file in your project root:
 
@@ -71,6 +81,29 @@ npm install -g @freeloapp/mcp
   }
 }
 ```
+
+## Using Docker
+
+For enhanced security without npm supply chain risks:
+
+```json
+{
+  "mcpServers": {
+    "freelo": {
+      "command": "docker",
+      "args": [
+        "run", "-i", "--rm",
+        "-e", "FREELO_EMAIL=your@email.com",
+        "-e", "FREELO_API_KEY=your_api_key",
+        "-e", "FREELO_USER_AGENT=ClaudeCode/1.0",
+        "ghcr.io/freeloapp/mcp"
+      ]
+    }
+  }
+}
+```
+
+> **Note:** The `-i` flag is required for MCP stdio transport. Docker must be installed and running.
 
 ## Environment Variables
 

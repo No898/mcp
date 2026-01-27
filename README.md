@@ -2,6 +2,37 @@
 
 Official MCP (Model Context Protocol) server for the [Freelo](https://www.freelo.io) project management API. This server enables AI assistants like Claude to interact with Freelo for automated project management tasks.
 
+## Quick Start
+
+1. **Get your API key** — Log in to [Freelo](https://app.freelo.io), go to **Settings** > **API**, and copy your API key
+2. **Configure your MCP client** — Add this to your Claude Desktop config (`claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "freelo": {
+      "command": "npx",
+      "args": ["@freeloapp/mcp"],
+      "env": {
+        "FREELO_EMAIL": "your@email.com",
+        "FREELO_API_KEY": "your_api_key"
+      }
+    }
+  }
+}
+```
+
+3. **Restart your client** and ask: *"List my Freelo projects"*
+
+> For other clients (Claude Code, Cline, n8n), see [Integration Guides](#integration-guides) below.
+
+## Prerequisites
+
+- **Freelo account** with an API key ([get one here](https://app.freelo.io/settings/api))
+- **One of the following:**
+  - Node.js 18+ (for npx or npm install)
+  - Docker (for containerized setup — no Node.js needed)
+
 ## Features
 
 - **104 tools** covering the complete Freelo API v1
@@ -35,6 +66,19 @@ npm install
 npm run build
 ```
 
+### Via Docker
+
+For enhanced security (no npm supply chain risk):
+
+```bash
+docker run -i --rm \
+  -e FREELO_EMAIL=your@email.com \
+  -e FREELO_API_KEY=your_api_key \
+  ghcr.io/freeloapp/mcp
+```
+
+> **Note:** The `-i` flag is required — MCP uses stdio transport (stdin/stdout), so stdin must remain connected.
+
 ## Configuration
 
 ### Environment Variables
@@ -44,6 +88,8 @@ npm run build
 | `FREELO_EMAIL` | Yes | Your Freelo account email |
 | `FREELO_API_KEY` | Yes | API key from [Freelo settings](https://app.freelo.io/settings/api) |
 | `FREELO_USER_AGENT` | No | Application identifier (default: `FreeloMCP/1.0`) |
+
+## Integration Guides
 
 ### Claude Desktop
 
@@ -65,6 +111,27 @@ Add to your `claude_desktop_config.json`:
 }
 ```
 
+Or using Docker:
+
+```json
+{
+  "mcpServers": {
+    "freelo": {
+      "command": "docker",
+      "args": [
+        "run", "-i", "--rm",
+        "-e", "FREELO_EMAIL=your@email.com",
+        "-e", "FREELO_API_KEY=your_api_key",
+        "-e", "FREELO_USER_AGENT=ClaudeDesktop/1.0",
+        "ghcr.io/freeloapp/mcp"
+      ]
+    }
+  }
+}
+```
+
+> For more options (global install, local dev, version pinning, troubleshooting), see [Claude Desktop Configuration](docs/configs/claude-desktop.md).
+
 ### Claude Code
 
 Add to your MCP settings:
@@ -85,6 +152,29 @@ Add to your MCP settings:
 }
 ```
 
+Or using Docker:
+
+```json
+{
+  "mcpServers": {
+    "freelo": {
+      "command": "docker",
+      "args": [
+        "run", "-i", "--rm",
+        "-e", "FREELO_EMAIL=your@email.com",
+        "-e", "FREELO_API_KEY=your_api_key",
+        "-e", "FREELO_USER_AGENT=ClaudeCode/1.0",
+        "ghcr.io/freeloapp/mcp"
+      ]
+    }
+  }
+}
+```
+
+> For more options (CLI setup, project-level config, environment variables), see [Claude Code Configuration](docs/configs/claude-code.md).
+
+> For Cline (VS Code) setup, see [Cline Configuration](docs/configs/cline.md). For n8n integration, see [n8n Configuration](docs/configs/n8n.md).
+
 ### Using Environment File
 
 For local development, copy `.env.example` to `.env`:
@@ -100,6 +190,19 @@ FREELO_EMAIL=your@email.com
 FREELO_API_KEY=your_api_key
 FREELO_USER_AGENT=FreeloMCP/1.0
 ```
+
+## Verifying the Setup
+
+After configuring your MCP client:
+
+1. **Restart** the client application (Claude Desktop, Claude Code, Cline)
+2. **Look for the MCP server indicator** in the client interface
+3. **Test** by asking: *"List my Freelo projects"*
+
+If the server fails to start, check:
+- Your `FREELO_EMAIL` and `FREELO_API_KEY` are correct
+- Node.js 18+ is installed (`node --version`) or Docker is running
+- The JSON configuration is valid (no trailing commas, correct quotes)
 
 ## Available Tools
 

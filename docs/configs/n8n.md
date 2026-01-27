@@ -34,14 +34,6 @@ Use the Execute Command node to interact with the MCP server:
 npx @freeloapp/mcp
 ```
 
-### Option 3: HTTP Transport (If Supported)
-
-If using HTTP transport mode (when available):
-
-**Base URL:** `http://localhost:3000`
-
-Configure with standard HTTP Request nodes for direct API calls.
-
 ## Environment Variables
 
 For self-hosted n8n, add these to your environment:

@@ -49,6 +49,29 @@ npm install -g @freeloapp/mcp
 }
 ```
 
+### Alternative: Docker
+
+For enhanced security without npm supply chain risks:
+
+```json
+{
+  "mcpServers": {
+    "freelo": {
+      "command": "docker",
+      "args": [
+        "run", "-i", "--rm",
+        "-e", "FREELO_EMAIL=your@email.com",
+        "-e", "FREELO_API_KEY=your_api_key",
+        "-e", "FREELO_USER_AGENT=Cline/1.0",
+        "ghcr.io/freeloapp/mcp"
+      ]
+    }
+  }
+}
+```
+
+> **Note:** Docker must be installed and running. The `-i` flag is required for MCP stdio transport.
+
 ## Getting Your API Key
 
 1. Log in to [Freelo](https://app.freelo.io)
