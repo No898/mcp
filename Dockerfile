@@ -23,7 +23,7 @@ RUN addgroup -g 1001 -S mcpuser && \
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 
 COPY --from=builder /app/dist/ ./dist/
 COPY --chmod=755 bin/ ./bin/
