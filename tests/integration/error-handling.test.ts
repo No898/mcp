@@ -131,6 +131,12 @@ describe("Error Handling", () => {
   });
 
   describe("429 Rate Limit", () => {
+    let noRetryClient: FreeloHttpClient;
+
+    beforeEach(() => {
+      noRetryClient = new FreeloHttpClient(0);
+    });
+
     it("throws RateLimitError with retryAfter from header", async () => {
       mockServer.use(
         http.get(`${BASE_URL}/test-rate-limit`, () => {
@@ -148,7 +154,7 @@ describe("Error Handling", () => {
       );
 
       try {
-        await client.get("/test-rate-limit");
+        await noRetryClient.get("/test-rate-limit");
         expect.fail("Should have thrown RateLimitError");
       } catch (error) {
         expect(error).toBeInstanceOf(RateLimitError);
@@ -169,7 +175,7 @@ describe("Error Handling", () => {
       );
 
       try {
-        await client.get("/test-rate-limit");
+        await noRetryClient.get("/test-rate-limit");
         expect.fail("Should have thrown RateLimitError");
       } catch (error) {
         expect(error).toBeInstanceOf(RateLimitError);

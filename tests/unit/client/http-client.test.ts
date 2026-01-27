@@ -214,6 +214,7 @@ describe("FreeloHttpClient", () => {
     });
 
     it("throws RateLimitError for 429 responses with Retry-After header", async () => {
+      const noRetryClient = new FreeloHttpClient(0);
       mockServer.use(
         http.get(`${BASE_URL}/test`, () => {
           return new HttpResponse(
@@ -230,7 +231,7 @@ describe("FreeloHttpClient", () => {
       );
 
       try {
-        await client.get("/test");
+        await noRetryClient.get("/test");
         expect.fail("Should have thrown RateLimitError");
       } catch (error) {
         expect(error).toBeInstanceOf(RateLimitError);
