@@ -4,7 +4,7 @@
  * @example toApiCurrency(1000.25) → "100025"
  */
 export function toApiCurrency(amount: number): string {
-  return Math.round(amount * 100).toString();
+  return Math.round(parseFloat((amount * 100).toPrecision(15))).toString();
 }
 
 /**
