@@ -3,6 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { allTools, createToolResult, createErrorResult } from "./tools/index.js";
 import { FreeloHttpClient } from "./client/http-client.js";
 import { FreeloApiError } from "./utils/errors.js";
+import { logger } from "./utils/logger.js";
 
 /**
  * Register all tools with the MCP server
@@ -55,5 +56,5 @@ export async function startServer(): Promise<void> {
   const transport = new StdioServerTransport();
   await server.connect(transport);
 
-  console.error(`Freelo MCP server started with ${allTools.length} tools registered`);
+  logger.info("Freelo MCP server started", { toolCount: allTools.length });
 }

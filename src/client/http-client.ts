@@ -6,13 +6,16 @@ import {
   RateLimitError,
   ValidationError,
 } from "../utils/errors.js";
+import { logger } from "../utils/logger.js";
 
 export class FreeloHttpClient {
   private readonly baseUrl: string;
   private readonly headers: Record<string, string>;
+  private readonly maxRetries: number;
 
-  constructor() {
+  constructor(maxRetries: number = 2) {
     this.baseUrl = config.baseUrl;
+    this.maxRetries = maxRetries;
     const authToken = Buffer.from(`${config.email}:${config.apiKey}`).toString(
       "base64"
     );
@@ -23,13 +26,38 @@ export class FreeloHttpClient {
     };
   }
 
+  private async fetchWithRetry(
+    url: string,
+    init: RequestInit
+  ): Promise<Response> {
+    for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
+      const response = await fetch(url, init);
+      if (response.status === 429 && attempt < this.maxRetries) {
+        const retryAfter = parseInt(
+          response.headers.get("Retry-After") ?? "60",
+          10
+        );
+        logger.warn("Rate limited, retrying", {
+          attempt: attempt + 1,
+          maxRetries: this.maxRetries,
+          retryAfter,
+          url,
+        });
+        await new Promise((r) => setTimeout(r, retryAfter * 1000));
+        continue;
+      }
+      return response;
+    }
+    throw new RateLimitError("Max retries exceeded", 60);
+  }
+
   private async handleResponse<T>(response: Response): Promise<T> {
     if (response.ok) {
       const contentType = response.headers.get("content-type");
       if (contentType?.includes("application/json")) {
         return response.json() as Promise<T>;
       }
-      return undefined as T;
+      return undefined as unknown as T;
     }
 
     let responseBody: unknown;
@@ -45,6 +73,12 @@ export class FreeloHttpClient {
       "message" in responseBody
         ? String((responseBody as { message: unknown }).message)
         : response.statusText;
+
+    logger.error("API request failed", {
+      status: response.status,
+      message,
+      url: response.url,
+    });
 
     switch (response.status) {
       case 401:
@@ -80,7 +114,7 @@ export class FreeloHttpClient {
       });
     }
 
-    const response = await fetch(url.toString(), {
+    const response = await this.fetchWithRetry(url.toString(), {
       method: "GET",
       headers: this.headers,
     });
@@ -89,7 +123,7 @@ export class FreeloHttpClient {
   }
 
   async post<T>(path: string, body?: unknown): Promise<T> {
-    const response = await fetch(`${this.baseUrl}${path}`, {
+    const response = await this.fetchWithRetry(`${this.baseUrl}${path}`, {
       method: "POST",
       headers: this.headers,
       body: body ? JSON.stringify(body) : undefined,
@@ -99,7 +133,7 @@ export class FreeloHttpClient {
   }
 
   async put<T>(path: string, body?: unknown): Promise<T> {
-    const response = await fetch(`${this.baseUrl}${path}`, {
+    const response = await this.fetchWithRetry(`${this.baseUrl}${path}`, {
       method: "PUT",
       headers: this.headers,
       body: body ? JSON.stringify(body) : undefined,
@@ -109,7 +143,7 @@ export class FreeloHttpClient {
   }
 
   async patch<T>(path: string, body?: unknown): Promise<T> {
-    const response = await fetch(`${this.baseUrl}${path}`, {
+    const response = await this.fetchWithRetry(`${this.baseUrl}${path}`, {
       method: "PATCH",
       headers: this.headers,
       body: body ? JSON.stringify(body) : undefined,
@@ -119,7 +153,7 @@ export class FreeloHttpClient {
   }
 
   async delete<T = void>(path: string, body?: unknown): Promise<T> {
-    const response = await fetch(`${this.baseUrl}${path}`, {
+    const response = await this.fetchWithRetry(`${this.baseUrl}${path}`, {
       method: "DELETE",
       headers: this.headers,
       body: body ? JSON.stringify(body) : undefined,
@@ -140,7 +174,7 @@ export class FreeloHttpClient {
     const headers = { ...this.headers };
     delete headers["Content-Type"]; // Let fetch set the multipart boundary
 
-    const response = await fetch(`${this.baseUrl}${path}`, {
+    const response = await this.fetchWithRetry(`${this.baseUrl}${path}`, {
       method: "POST",
       headers,
       body: formData,
@@ -153,7 +187,7 @@ export class FreeloHttpClient {
     const headers = { ...this.headers };
     delete headers["Content-Type"];
 
-    const response = await fetch(`${this.baseUrl}${path}`, {
+    const response = await this.fetchWithRetry(`${this.baseUrl}${path}`, {
       method: "GET",
       headers,
     });
