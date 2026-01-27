@@ -79,6 +79,15 @@ docker run -i --rm \
 
 > **Note:** The `-i` flag is required — MCP uses stdio transport (stdin/stdout), so stdin must remain connected.
 
+### Via Make (no Node.js required)
+
+```bash
+make init   # copies .env.example → .env and builds the Docker image
+# edit .env with your credentials
+make up     # starts the server
+make down   # stops the server
+```
+
 ## Configuration
 
 ### Environment Variables
