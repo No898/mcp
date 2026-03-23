@@ -13,7 +13,7 @@ export const downloadFileTool: ToolDefinition<typeof inputSchema> = {
     readOnlyHint: true,
   },
   handler: async (args, client) => {
-    const fileBuffer = await client.downloadFile(`/file/${args.file_uuid}/download`);
+    const fileBuffer = await client.downloadFile(`/file/${args.file_uuid}`);
     return {
       file_uuid: args.file_uuid,
       content_base64: fileBuffer.toString("base64"),
