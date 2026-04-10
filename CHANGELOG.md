@@ -49,11 +49,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Required User-Agent header for API identification
 - No sensitive data stored locally
 
+## [2.0.0] - 2026-04-XX
+
+### Added
+
+- HTTP/SSE transport for remote server deployment
+- OAuth 2.0 authentication via identity.freelo.io proxy
+- JWT (RS256) token verification with JWKS key rotation support
+- Session management with configurable idle timeout and max session limit
+- Health check endpoint (`GET /health`)
+- OAuth discovery endpoints (`.well-known/oauth-authorization-server`, `.well-known/oauth-protected-resource`)
+- Rate limiting per user on MCP endpoint
+- Structured JSON request logging with request ID, latency, and user tracking
+- CORS support with configurable origins
+- Graceful shutdown with timeout
+- Claude Code marketplace plugin packaging
+- Security test suite (algorithm confusion, token replay, error leaking)
+- E2E OAuth flow tests
+- Multi-user isolation tests
+- HTTP transport integration tests with supertest
+- Deployment documentation with Docker, reverse proxy, and monitoring guides
+
+### Changed
+
+- Replaced custom HTTP client with official `@freeloapp/js-sdk` wrapper
+- Refactored architecture: client factory pattern for per-user isolation
+- Extracted `createApp()` for testable HTTP server setup
+- Version bumped to 2.0.0
+
+### Deprecated
+
+- Stdio mode remains supported for self-hosted deployments, but HTTP mode is now the primary transport
+
 ## [Unreleased]
 
 ### Planned
 
-- HTTP/SSE transport options
 - Resource support for Freelo entities
 - Prompt templates for common workflows
 - Webhook integration for real-time updates

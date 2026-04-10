@@ -1,12 +1,43 @@
 # Claude Code Configuration
 
-## Configuration Methods
+## Remote Server (Recommended)
 
-Claude Code supports multiple ways to configure MCP servers.
+The easiest way to use the Freelo MCP server is via the hosted remote server. No local installation or API keys required — authentication is handled via OAuth.
 
-### Method 1: Via CLI Command (Recommended)
+### Method 1: Marketplace Plugin
 
-The easiest way to add the Freelo MCP server:
+Install from the Claude Code marketplace:
+
+```bash
+claude plugin install @freeloapp/mcp
+```
+
+This automatically configures the remote MCP server with OAuth authentication.
+
+### Method 2: Manual Remote Configuration
+
+Add to your Claude Code MCP settings file (`~/.claude/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "freelo": {
+      "type": "url",
+      "url": "https://mcp.freelo.io/mcp"
+    }
+  }
+}
+```
+
+On first use, Claude Code will open a browser window for OAuth authentication with your Freelo account.
+
+---
+
+## Self-Hosted (Stdio Mode)
+
+For local development or self-hosted deployments, you can run the MCP server in stdio mode with API key authentication.
+
+### Method 1: Via CLI Command
 
 ```bash
 claude mcp add freelo -- npx @freeloapp/mcp
@@ -14,16 +45,9 @@ claude mcp add freelo -- npx @freeloapp/mcp
 
 Then set environment variables in your shell profile (see [Environment Variables](#environment-variables) below).
 
-### Method 2: Via Settings UI
+### Method 2: Via Configuration File
 
-1. Open Claude Code settings
-2. Navigate to **MCP Servers**
-3. Click **Add Server**
-4. Enter the configuration details
-
-### Method 3: Via Configuration File
-
-Add to your Claude Code MCP settings file (`~/.claude/mcp.json`):
+Add to `~/.claude/mcp.json`:
 
 ```json
 {
@@ -41,7 +65,7 @@ Add to your Claude Code MCP settings file (`~/.claude/mcp.json`):
 }
 ```
 
-### Method 4: Project-Level Configuration
+### Method 3: Project-Level Configuration
 
 Create a `.claude/mcp.json` file in your project root:
 
@@ -61,7 +85,7 @@ Create a `.claude/mcp.json` file in your project root:
 }
 ```
 
-## Using Global Installation
+### Using Global Installation
 
 ```bash
 npm install -g @freeloapp/mcp
@@ -82,7 +106,7 @@ npm install -g @freeloapp/mcp
 }
 ```
 
-## Using Docker
+### Using Docker
 
 For enhanced security without npm supply chain risks:
 
