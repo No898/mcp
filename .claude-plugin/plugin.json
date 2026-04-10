@@ -1,0 +1,11 @@
+{
+  "name": "freelo",
+  "description": "Official Freelo project management integration — 104 tools for projects, tasks, time tracking, invoicing and more",
+  "version": "2.0.0",
+  "author": "Freelo <dev@freelo.io>",
+  "homepage": "https://freelo.io",
+  "repository": "https://github.com/freeloapp/mcp",
+  "license": "MIT",
+  "keywords": ["project-management", "mcp", "freelo", "tasks", "invoicing", "time-tracking"],
+  "category": "productivity"
+}

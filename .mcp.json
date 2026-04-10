@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "freelo": {
+      "type": "http",
+      "url": "https://mcp.freelo.io/mcp"
+    }
+  }
+}
