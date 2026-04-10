@@ -28,9 +28,16 @@ RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 COPY --from=builder /app/dist/ ./dist/
 COPY --chmod=755 bin/ ./bin/
 
+# HTTP mode as default for production
+ENV MCP_TRANSPORT=http
+ENV MCP_HTTP_PORT=3000
+ENV MCP_HTTP_HOST=0.0.0.0
+
+EXPOSE 3000
+
 USER mcpuser
 
-HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
-  CMD node -e "process.exit(0)"
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
+  CMD wget -q --spider http://localhost:3000/health || exit 1
 
 ENTRYPOINT ["node", "dist/index.js"]
