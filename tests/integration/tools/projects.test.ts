@@ -14,7 +14,7 @@ describe("Project Tools Integration", () => {
   let client: FreeloHttpClient;
 
   beforeEach(() => {
-    client = new FreeloHttpClient();
+    client = FreeloHttpClient.fromBasicAuth("test@example.com", "test-api-key", "TestAgent/1.0", "https://api.freelo.io/v1");
   });
 
   describe("get_projects", () => {

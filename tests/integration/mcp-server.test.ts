@@ -8,12 +8,12 @@ describe("MCP Server", () => {
   let client: FreeloHttpClient;
 
   beforeEach(() => {
-    client = new FreeloHttpClient();
+    client = FreeloHttpClient.fromBasicAuth("test@example.com", "test-api-key", "TestAgent/1.0", "https://api.freelo.io/v1");
   });
 
   describe("Server Creation", () => {
     it("creates server with correct name and version", () => {
-      const server = createServer(client);
+      const server = createServer(() => client);
       expect(server).toBeDefined();
     });
   });
@@ -163,7 +163,7 @@ describe("Tool Execution", () => {
   let client: FreeloHttpClient;
 
   beforeEach(() => {
-    client = new FreeloHttpClient();
+    client = FreeloHttpClient.fromBasicAuth("test@example.com", "test-api-key", "TestAgent/1.0", "https://api.freelo.io/v1");
   });
 
   it("executes get_projects and returns result", async () => {

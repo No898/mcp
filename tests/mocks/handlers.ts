@@ -380,6 +380,286 @@ export const handlers = [
     });
   }),
 
+  // Custom Fields
+  http.get(`${BASE_URL}/custom-field/get-types`, () => {
+    return HttpResponse.json([
+      { id: "text", name: "Text" },
+      { id: "number", name: "Number" },
+      { id: "date", name: "Date" },
+      { id: "enum", name: "Enum" },
+    ]);
+  }),
+
+  http.get(`${BASE_URL}/custom-field/find-by-project/:projectId`, () => {
+    return HttpResponse.json([
+      { uuid: "cf-uuid-1", name: "Priority Level", type: "enum", project_id: 1 },
+    ]);
+  }),
+
+  http.post(`${BASE_URL}/custom-field/create/:projectId`, async ({ request }) => {
+    const body = await request.json() as Record<string, unknown>;
+    return HttpResponse.json(
+      { uuid: "cf-uuid-new", name: body.name, type: body.type, project_id: 1 },
+      { status: 201 }
+    );
+  }),
+
+  http.post(`${BASE_URL}/custom-field/rename/:uuid`, async ({ request, params }) => {
+    const body = await request.json() as Record<string, unknown>;
+    return HttpResponse.json({ uuid: params.uuid, name: body.name, type: "text" });
+  }),
+
+  http.delete(`${BASE_URL}/custom-field/delete/:uuid`, () => {
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.post(`${BASE_URL}/custom-field/restore/:uuid`, ({ params }) => {
+    return HttpResponse.json({ uuid: params.uuid, name: "Restored Field", type: "text" });
+  }),
+
+  http.post(`${BASE_URL}/custom-field/add-or-edit-value`, async ({ request }) => {
+    const body = await request.json() as Record<string, unknown>;
+    return HttpResponse.json({
+      uuid: "cfv-uuid-1",
+      custom_field_uuid: body.custom_field_uuid,
+      task_id: body.task_id,
+      value: body.value,
+    });
+  }),
+
+  http.post(`${BASE_URL}/custom-field/add-or-edit-enum-value`, async ({ request }) => {
+    const body = await request.json() as Record<string, unknown>;
+    return HttpResponse.json({
+      uuid: "cfev-uuid-1",
+      custom_field_uuid: body.custom_field_uuid,
+      task_id: body.task_id,
+      enum_option_uuid: body.enum_option_uuid,
+    });
+  }),
+
+  http.delete(`${BASE_URL}/custom-field/delete-value/:uuid`, () => {
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.get(`${BASE_URL}/custom-field-enum/get-for-custom-field/:uuid`, () => {
+    return HttpResponse.json([
+      { uuid: "eo-uuid-1", value: "Option A", color: "#ff0000" },
+      { uuid: "eo-uuid-2", value: "Option B", color: "#00ff00" },
+    ]);
+  }),
+
+  http.post(`${BASE_URL}/custom-field-enum/create/:uuid`, async ({ request }) => {
+    const body = await request.json() as Record<string, unknown>;
+    return HttpResponse.json(
+      { uuid: "eo-uuid-new", value: body.value, color: null },
+      { status: 201 }
+    );
+  }),
+
+  http.post(`${BASE_URL}/custom-field-enum/change/:uuid`, async ({ request, params }) => {
+    const body = await request.json() as Record<string, unknown>;
+    return HttpResponse.json({ uuid: params.uuid, value: body.name || "Option A", color: body.color || "#ff0000" });
+  }),
+
+  http.delete(`${BASE_URL}/custom-field-enum/delete/:uuid`, () => {
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  // Project Labels
+  http.get(`${BASE_URL}/project-labels`, () => {
+    return HttpResponse.json([
+      { id: 1, name: "Important", color: "#ff0000" },
+      { id: 2, name: "Urgent", color: "#ff9900" },
+    ]);
+  }),
+
+  http.put(`${BASE_URL}/project-label/:id`, async ({ request, params }) => {
+    const body = await request.json() as Record<string, unknown>;
+    return HttpResponse.json({ id: Number(params.id), name: body.name || "Important", color: body.color || "#ff0000" });
+  }),
+
+  http.delete(`${BASE_URL}/project-label/:id`, () => {
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.post(`${BASE_URL}/project/:projectId/label`, async ({ request, params }) => {
+    const body = await request.json() as Record<string, unknown>;
+    return HttpResponse.json({ project_id: Number(params.projectId), label_id: body.label_id });
+  }),
+
+  http.delete(`${BASE_URL}/project/:projectId/label`, () => {
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  // Invoicing
+  http.get(`${BASE_URL}/issued-invoices`, () => {
+    return HttpResponse.json({
+      total: 1,
+      count: 1,
+      page: 0,
+      per_page: 50,
+      data: {
+        reports: [{ id: 1, project: { id: 1, name: "Test Project" }, total: "10000", currency: "CZK", invoiced: false }],
+      },
+    });
+  }),
+
+  http.get(`${BASE_URL}/issued-invoice/:id`, ({ params }) => {
+    const id = Number(params.id);
+    if (id === 404) {
+      return new HttpResponse(null, { status: 404 });
+    }
+    return HttpResponse.json({ id, project: { id: 1, name: "Test Project" }, total: "10000", currency: "CZK", invoiced: false });
+  }),
+
+  http.get(`${BASE_URL}/issued-invoice/:id/download-reports`, () => {
+    return new HttpResponse(new Uint8Array([80, 75, 3, 4]).buffer, {
+      headers: { "Content-Type": "application/zip" },
+    });
+  }),
+
+  http.post(`${BASE_URL}/issued-invoice/:id/invoiced`, ({ params }) => {
+    return HttpResponse.json({ id: Number(params.id), invoiced: true });
+  }),
+
+  // Files
+  http.get(`${BASE_URL}/files`, () => {
+    return HttpResponse.json({
+      total: 1,
+      count: 1,
+      page: 0,
+      per_page: 50,
+      data: {
+        files: [{ uuid: "file-uuid-1", name: "test.txt", size: 1024 }],
+      },
+    });
+  }),
+
+  http.post(`${BASE_URL}/file/upload`, () => {
+    return HttpResponse.json({ uuid: "file-uuid-new" }, { status: 201 });
+  }),
+
+  http.get(`${BASE_URL}/file/:uuid`, () => {
+    return new HttpResponse(new Uint8Array([72, 101, 108, 108, 111]).buffer, {
+      headers: { "Content-Type": "application/octet-stream" },
+    });
+  }),
+
+  // Task Labels
+  http.post(`${BASE_URL}/task-labels`, async ({ request }) => {
+    const body = await request.json() as Record<string, unknown>;
+    const labels = body.labels as Array<Record<string, unknown>>;
+    return HttpResponse.json(
+      labels.map((l, i) => ({ uuid: `tl-uuid-${i + 1}`, name: l.name, color: l.color || null })),
+      { status: 201 }
+    );
+  }),
+
+  http.post(`${BASE_URL}/task-labels/add-to-task/:taskId`, async ({ request, params }) => {
+    const body = await request.json() as Record<string, unknown>;
+    return HttpResponse.json({ ...mockTask, id: Number(params.taskId), labels: body.labels });
+  }),
+
+  http.post(`${BASE_URL}/task-labels/remove-from-task/:taskId`, async ({ params }) => {
+    return HttpResponse.json({ ...mockTask, id: Number(params.taskId), labels: [] });
+  }),
+
+  // Time Tracking
+  http.post(`${BASE_URL}/task/:taskId/time-tracking/start`, async ({ request, params }) => {
+    const text = await request.text();
+    const body = text ? JSON.parse(text) as Record<string, unknown> : {};
+    return HttpResponse.json({
+      id: 1,
+      task_id: Number(params.taskId),
+      note: body.note || null,
+      date_from: "2024-01-15T10:00:00",
+      running: true,
+    });
+  }),
+
+  http.post(`${BASE_URL}/time-tracking/stop`, () => {
+    return HttpResponse.json({
+      id: 1,
+      task_id: 1,
+      date_from: "2024-01-15T10:00:00",
+      date_to: "2024-01-15T11:00:00",
+      running: false,
+    });
+  }),
+
+  http.post(`${BASE_URL}/task/:taskId/time-tracking/edit`, async ({ request, params }) => {
+    const body = await request.json() as Record<string, unknown>;
+    return HttpResponse.json({
+      id: 1,
+      task_id: Number(params.taskId),
+      date_from: body.date_from,
+      date_to: body.date_to,
+      note: body.note || null,
+    });
+  }),
+
+  // Notifications
+  http.get(`${BASE_URL}/all-notifications`, () => {
+    return HttpResponse.json({
+      total: 1,
+      count: 1,
+      page: 0,
+      per_page: 50,
+      data: {
+        notifications: [{ id: 1, type: "task_created", read: false, date_add: "2024-01-15T10:00:00" }],
+      },
+    });
+  }),
+
+  http.post(`${BASE_URL}/notification/:id/mark-read`, ({ params }) => {
+    return HttpResponse.json({ id: Number(params.id), read: true });
+  }),
+
+  http.post(`${BASE_URL}/notification/:id/mark-unread`, ({ params }) => {
+    return HttpResponse.json({ id: Number(params.id), read: false });
+  }),
+
+  // Pinned Items
+  http.get(`${BASE_URL}/project/:projectId/pinned-items`, () => {
+    return HttpResponse.json([
+      { id: 1, name: "Wiki", url: "https://wiki.example.com", project_id: 1 },
+    ]);
+  }),
+
+  http.post(`${BASE_URL}/project/:projectId/pinned-item`, async ({ request, params }) => {
+    const body = await request.json() as Record<string, unknown>;
+    return HttpResponse.json(
+      { id: 2, name: body.name, url: body.url, project_id: Number(params.projectId) },
+      { status: 201 }
+    );
+  }),
+
+  http.delete(`${BASE_URL}/pinned-item/:id`, () => {
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  // Events
+  http.get(`${BASE_URL}/events`, () => {
+    return HttpResponse.json({
+      total: 1,
+      count: 1,
+      page: 0,
+      per_page: 50,
+      data: {
+        events: [{ id: 1, type: "task_created", date_add: "2024-01-15T10:00:00", user: { id: 1, fullname: "Test User" } }],
+      },
+    });
+  }),
+
+  // States
+  http.get(`${BASE_URL}/states`, () => {
+    return HttpResponse.json([
+      { id: 1, state: "active" },
+      { id: 2, state: "archived" },
+      { id: 3, state: "finished" },
+    ]);
+  }),
+
   // Error scenarios
   http.get(`${BASE_URL}/error/401`, () => {
     return HttpResponse.json(
