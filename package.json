@@ -1,7 +1,7 @@
 {
   "name": "@freeloapp/mcp",
-  "version": "1.0.0",
-  "description": "Official MCP server for Freelo project management API - enables AI assistants to interact with Freelo",
+  "version": "2.0.0",
+  "description": "Official Freelo project management integration — 104 tools for projects, tasks, time tracking, invoicing and more",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -59,7 +59,12 @@
     "url": "https://github.com/freeloapp/mcp/issues"
   },
   "dependencies": {
+    "@freeloapp/js-sdk": "^2.1.0",
     "@modelcontextprotocol/sdk": "^1.25.3",
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.3.2",
+    "jose": "^6.2.2",
     "zod": "^4.3.6",
     "zod-to-json-schema": "^3.25.1"
   },
@@ -70,13 +75,17 @@
     ]
   },
   "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
     "@types/node": "^22.15.21",
+    "@types/supertest": "^7.2.0",
     "@vitest/coverage-v8": "^3.2.4",
     "eslint": "^9.28.0",
     "husky": "^9.0.0",
     "lint-staged": "^15.0.0",
     "msw": "^2.12.7",
     "prettier": "^3.5.3",
+    "supertest": "^7.2.2",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.33.0",
     "vitest": "^3.2.3"
