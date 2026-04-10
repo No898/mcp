@@ -1,14 +1,13 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import { allTools, createToolResult, createErrorResult } from "./tools/index.js";
-import { FreeloHttpClient } from "./client/http-client.js";
+import type { FreeloHttpClient } from "./client/http-client.js";
+import { VERSION } from "./config.js";
 import { FreeloApiError } from "./utils/errors.js";
-import { logger } from "./utils/logger.js";
 
-/**
- * Register all tools with the MCP server
- */
-function registerTools(server: McpServer, client: FreeloHttpClient): void {
+export type ClientFactory = (authInfo?: AuthInfo) => FreeloHttpClient;
+
+function registerTools(server: McpServer, clientFactory: ClientFactory): void {
   for (const tool of allTools) {
     server.registerTool(
       tool.name,
@@ -17,8 +16,9 @@ function registerTools(server: McpServer, client: FreeloHttpClient): void {
         inputSchema: tool.inputSchema,
         ...tool.annotations,
       },
-      async (args) => {
+      async (args, extra) => {
         try {
+          const client = clientFactory(extra.authInfo);
           const result = await tool.handler(args, client);
           return createToolResult(result);
         } catch (error) {
@@ -27,34 +27,18 @@ function registerTools(server: McpServer, client: FreeloHttpClient): void {
           }
           throw error;
         }
-      }
+      },
     );
   }
 }
 
-/**
- * Create and configure the MCP server
- */
-export function createServer(client: FreeloHttpClient): McpServer {
+export function createServer(clientFactory: ClientFactory): McpServer {
   const server = new McpServer({
     name: "freelo-mcp",
-    version: "1.0.0",
+    version: VERSION,
   });
 
-  registerTools(server, client);
+  registerTools(server, clientFactory);
 
   return server;
-}
-
-/**
- * Start the MCP server with stdio transport
- */
-export async function startServer(): Promise<void> {
-  const client = new FreeloHttpClient();
-  const server = createServer(client);
-
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-
-  logger.info("Freelo MCP server started", { toolCount: allTools.length });
 }

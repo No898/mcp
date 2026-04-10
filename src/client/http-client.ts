@@ -1,4 +1,4 @@
-import { config } from "../config.js";
+import { createFreelo, call, type CallOptions } from "@freeloapp/js-sdk";
 import {
   FreeloApiError,
   AuthenticationError,
@@ -8,197 +8,225 @@ import {
 } from "../utils/errors.js";
 import { logger } from "../utils/logger.js";
 
+type SdkClient = ReturnType<typeof createFreelo>;
+
+interface SdkResult {
+  data: unknown;
+  error: unknown;
+  response?: Response;
+}
+
 export class FreeloHttpClient {
-  private readonly baseUrl: string;
-  private readonly headers: Record<string, string>;
+  private readonly client: SdkClient;
   private readonly maxRetries: number;
 
-  constructor(maxRetries: number = 2) {
-    this.baseUrl = config.baseUrl;
+  private constructor(client: SdkClient, maxRetries: number) {
+    this.client = client;
     this.maxRetries = maxRetries;
-    const authToken = Buffer.from(`${config.email}:${config.apiKey}`).toString(
-      "base64"
-    );
-    this.headers = {
-      Authorization: `Basic ${authToken}`,
-      "User-Agent": config.userAgent,
-      "Content-Type": "application/json",
-    };
   }
 
-  private async fetchWithRetry(
+  static fromBasicAuth(
+    email: string,
+    apiKey: string,
+    userAgent: string,
+    baseUrl?: string,
+    maxRetries: number = 2,
+  ): FreeloHttpClient {
+    const client = createFreelo({
+      auth: { type: "basic", email, apiKey },
+      userAgent,
+      baseUrl,
+    });
+    return new FreeloHttpClient(client, maxRetries);
+  }
+
+  static fromBearerToken(
+    token: string,
+    userAgent: string,
+    baseUrl?: string,
+    maxRetries: number = 2,
+  ): FreeloHttpClient {
+    const client = createFreelo({
+      auth: { type: "bearer", token },
+      userAgent,
+      baseUrl,
+    });
+    return new FreeloHttpClient(client, maxRetries);
+  }
+
+  private throwMappedError(
+    status: number,
+    errorBody: unknown,
     url: string,
-    init: RequestInit
-  ): Promise<Response> {
-    for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
-      const response = await fetch(url, init);
-      if (response.status === 429 && attempt < this.maxRetries) {
-        const retryAfter = parseInt(
-          response.headers.get("Retry-After") ?? "60",
-          10
-        );
-        logger.warn("Rate limited, retrying", {
-          attempt: attempt + 1,
-          maxRetries: this.maxRetries,
-          retryAfter,
-          url,
-        });
-        await new Promise((r) => setTimeout(r, retryAfter * 1000));
-        continue;
+  ): never {
+    const message =
+      typeof errorBody === "object" &&
+      errorBody !== null &&
+      "message" in errorBody
+        ? String((errorBody as { message: unknown }).message)
+        : `Request failed with status ${status}`;
+
+    logger.error("API request failed", { status, message, url });
+
+    switch (status) {
+      case 401:
+        throw new AuthenticationError(message, errorBody);
+      case 404:
+        throw new NotFoundError(message, errorBody);
+      case 422: {
+        const errors =
+          typeof errorBody === "object" &&
+          errorBody !== null &&
+          "errors" in errorBody
+            ? (errorBody as { errors: Record<string, string[]> }).errors
+            : {};
+        throw new ValidationError(message, errors, errorBody);
       }
-      return response;
+      case 429: {
+        const retryAfter = 60;
+        throw new RateLimitError(message, retryAfter, errorBody);
+      }
+      default:
+        throw new FreeloApiError(message, status, errorBody);
     }
+  }
+
+  private async withRetry<T>(
+    fn: () => Promise<SdkResult>,
+    url: string,
+  ): Promise<T> {
+    for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
+      const result = await fn();
+
+      if (result.error !== undefined) {
+        const status = result.response?.status;
+
+        if (status === 429 && attempt < this.maxRetries) {
+          const retryAfter = parseInt(
+            result.response?.headers.get("Retry-After") ?? "60",
+            10,
+          );
+          logger.warn("Rate limited, retrying", {
+            attempt: attempt + 1,
+            maxRetries: this.maxRetries,
+            retryAfter,
+            url,
+          });
+          await new Promise((r) => setTimeout(r, retryAfter * 1000));
+          continue;
+        }
+
+        this.throwMappedError(status ?? 500, result.error, url);
+      }
+
+      return result.data as T;
+    }
+
     throw new RateLimitError("Max retries exceeded", 60);
   }
 
-  private async handleResponse<T>(response: Response): Promise<T> {
-    if (response.ok) {
-      const contentType = response.headers.get("content-type");
-      if (contentType?.includes("application/json")) {
-        return response.json() as Promise<T>;
-      }
-      return undefined as unknown as T;
-    }
+  private async callApi<T>(
+    options: Omit<CallOptions, "client">,
+  ): Promise<T> {
+    return this.withRetry<T>(
+      async () => {
+        const result = await call({
+          ...options,
+          client: this.client,
+        });
 
-    let responseBody: unknown;
-    try {
-      responseBody = await response.json();
-    } catch {
-      responseBody = await response.text().catch(() => undefined);
-    }
+        // Preserve old behavior: return undefined for 204 and non-JSON responses
+        if (result.error === undefined) {
+          const contentType = result.response?.headers.get("content-type");
+          if (
+            result.response?.status === 204 ||
+            !contentType?.includes("application/json")
+          ) {
+            return {
+              data: undefined,
+              error: undefined,
+              response: result.response,
+            };
+          }
+        }
 
-    const message =
-      typeof responseBody === "object" &&
-      responseBody !== null &&
-      "message" in responseBody
-        ? String((responseBody as { message: unknown }).message)
-        : response.statusText;
-
-    logger.error("API request failed", {
-      status: response.status,
-      message,
-      url: response.url,
-    });
-
-    switch (response.status) {
-      case 401:
-        throw new AuthenticationError(message, responseBody);
-      case 404:
-        throw new NotFoundError(message, responseBody);
-      case 422: {
-        const errors =
-          typeof responseBody === "object" &&
-          responseBody !== null &&
-          "errors" in responseBody
-            ? (responseBody as { errors: Record<string, string[]> }).errors
-            : {};
-        throw new ValidationError(message, errors, responseBody);
-      }
-      case 429: {
-        const retryAfter = parseInt(
-          response.headers.get("Retry-After") ?? "60",
-          10
-        );
-        throw new RateLimitError(message, retryAfter, responseBody);
-      }
-      default:
-        throw new FreeloApiError(message, response.status, responseBody);
-    }
+        return result as SdkResult;
+      },
+      options.url,
+    );
   }
 
   async get<T>(path: string, params?: Record<string, string>): Promise<T> {
-    const url = new URL(`${this.baseUrl}${path}`);
-    if (params) {
-      Object.entries(params).forEach(([key, value]) => {
-        url.searchParams.set(key, value);
-      });
-    }
-
-    const response = await this.fetchWithRetry(url.toString(), {
+    return this.callApi<T>({
       method: "GET",
-      headers: this.headers,
+      url: path,
+      query: params,
     });
-
-    return this.handleResponse<T>(response);
   }
 
   async post<T>(path: string, body?: unknown): Promise<T> {
-    const response = await this.fetchWithRetry(`${this.baseUrl}${path}`, {
+    return this.callApi<T>({
       method: "POST",
-      headers: this.headers,
-      body: body ? JSON.stringify(body) : undefined,
+      url: path,
+      body,
     });
-
-    return this.handleResponse<T>(response);
   }
 
   async put<T>(path: string, body?: unknown): Promise<T> {
-    const response = await this.fetchWithRetry(`${this.baseUrl}${path}`, {
+    return this.callApi<T>({
       method: "PUT",
-      headers: this.headers,
-      body: body ? JSON.stringify(body) : undefined,
+      url: path,
+      body,
     });
-
-    return this.handleResponse<T>(response);
   }
 
   async patch<T>(path: string, body?: unknown): Promise<T> {
-    const response = await this.fetchWithRetry(`${this.baseUrl}${path}`, {
+    return this.callApi<T>({
       method: "PATCH",
-      headers: this.headers,
-      body: body ? JSON.stringify(body) : undefined,
+      url: path,
+      body,
     });
-
-    return this.handleResponse<T>(response);
   }
 
   async delete<T = void>(path: string, body?: unknown): Promise<T> {
-    const response = await this.fetchWithRetry(`${this.baseUrl}${path}`, {
+    return this.callApi<T>({
       method: "DELETE",
-      headers: this.headers,
-      body: body ? JSON.stringify(body) : undefined,
+      url: path,
+      body,
     });
-
-    return this.handleResponse<T>(response);
   }
 
   async uploadFile<T>(
     path: string,
     file: Buffer | Uint8Array,
-    filename: string
+    filename: string,
   ): Promise<T> {
     const formData = new FormData();
     const blob = new Blob([new Uint8Array(file)]);
     formData.append("file", blob, filename);
 
-    const headers = { ...this.headers };
-    delete headers["Content-Type"]; // Let fetch set the multipart boundary
-
-    const response = await this.fetchWithRetry(`${this.baseUrl}${path}`, {
-      method: "POST",
-      headers,
-      body: formData,
-    });
-
-    return this.handleResponse<T>(response);
+    return this.withRetry<T>(
+      () =>
+        this.client.post({
+          url: path,
+          body: formData,
+          bodySerializer: null,
+          headers: { "Content-Type": null },
+        }) as Promise<SdkResult>,
+      path,
+    );
   }
 
   async downloadFile(path: string): Promise<Buffer> {
-    const headers = { ...this.headers };
-    delete headers["Content-Type"];
-
-    const response = await this.fetchWithRetry(`${this.baseUrl}${path}`, {
-      method: "GET",
-      headers,
-    });
-
-    if (!response.ok) {
-      await this.handleResponse<never>(response);
-    }
-
-    const arrayBuffer = await response.arrayBuffer();
+    const arrayBuffer = await this.withRetry<ArrayBuffer>(
+      () =>
+        this.client.get({
+          url: path,
+          parseAs: "arrayBuffer",
+          headers: { "Content-Type": null },
+        }) as Promise<SdkResult>,
+      path,
+    );
     return Buffer.from(arrayBuffer);
   }
 }
-
-export const httpClient = new FreeloHttpClient();

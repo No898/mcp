@@ -1,4 +1,10 @@
 #!/usr/bin/env node
-import { startServer } from "./server.js";
+import { config } from "./config.js";
 
-startServer();
+if (config.transport === "http") {
+  const { startHttpServer } = await import("./server-http.js");
+  await startHttpServer();
+} else {
+  const { startStdioServer } = await import("./server-stdio.js");
+  await startStdioServer();
+}
