@@ -249,6 +249,13 @@ export const handlers = [
     );
   }),
 
+  http.post(`${BASE_URL}/comment/:id`, async ({ request, params }) => {
+    const body = await request.json() as Record<string, unknown>;
+    return HttpResponse.json(
+      { ...mockComment, id: Number(params.id), content: body.content || mockComment.content }
+    );
+  }),
+
   // Work Reports
   http.get(`${BASE_URL}/work-reports`, () => {
     return HttpResponse.json({

@@ -56,9 +56,13 @@ describe("File Tools Integration", () => {
       const result = await uploadFileTool.handler(
         { file_content_base64: base64Content, filename: "test.txt", comment_id: 1 },
         client
-      );
+      ) as { content: string; id: number };
       expect(result).toHaveProperty("id");
       expect(result).toHaveProperty("content");
+      expect(result.content).toContain("Test comment content");
+      expect(result.content).toContain(
+        '<a data-freelo-uuid="file-uuid-new">test.txt</a>'
+      );
     });
   });
 
