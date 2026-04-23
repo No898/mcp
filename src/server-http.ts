@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import express from "express";
 import cors from "cors";
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { mcpAuthRouter } from "@modelcontextprotocol/sdk/server/auth/router.js";
 import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
@@ -103,7 +103,7 @@ export function createApp(): {
       const authInfo = (req as any).auth as
         | { extra?: { sub?: string } }
         | undefined;
-      return authInfo?.extra?.sub ?? req.ip ?? "unknown";
+      return authInfo?.extra?.sub ?? ipKeyGenerator(req.ip ?? "unknown");
     },
   });
 

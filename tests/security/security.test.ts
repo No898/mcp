@@ -42,6 +42,18 @@ vi.mock(
           return;
         }
 
+        if (token === "no-sub-token") {
+          (req as unknown as { auth: AuthInfo }).auth = {
+            token,
+            clientId: "test-client",
+            scopes: ["read", "write"],
+            expiresAt: Math.floor(Date.now() / 1000) + 3600,
+            extra: {},
+          };
+          next();
+          return;
+        }
+
         (req as unknown as { auth: AuthInfo }).auth = {
           token,
           clientId: "test-client",
@@ -79,13 +91,38 @@ vi.mock("@modelcontextprotocol/sdk/server/auth/router.js", () => ({
 import request from "supertest";
 import { createApp } from "../../src/server-http.js";
 
+function hasIpv6RateLimitKeyGeneratorWarning(errors: unknown[]): boolean {
+  return errors.some((error) => {
+    if (
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === "ERR_ERL_KEY_GEN_IPV6"
+    ) {
+      return true;
+    }
+
+    return String(error).includes("ERR_ERL_KEY_GEN_IPV6");
+  });
+}
+
 describe("Security", () => {
   let app: ReturnType<typeof createApp>["app"];
   let sessionManager: ReturnType<typeof createApp>["sessionManager"];
+  let createAppConsoleErrors: unknown[];
 
   beforeAll(() => {
     mockServer.close();
+    createAppConsoleErrors = [];
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation((...args: unknown[]) => {
+        createAppConsoleErrors.push(...args);
+      });
+
     const result = createApp();
+    consoleErrorSpy.mockRestore();
+
     app = result.app;
     sessionManager = result.sessionManager;
   });
@@ -228,6 +265,12 @@ describe("Security", () => {
   });
 
   describe("Rate limiting", () => {
+    it("does not use an IPv6-unsafe IP fallback key", () => {
+      expect(
+        hasIpv6RateLimitKeyGeneratorWarning(createAppConsoleErrors),
+      ).toBe(false);
+    });
+
     it("returns rate limit headers on /mcp requests", async () => {
       const res = await request(app)
         .post("/mcp")
@@ -245,6 +288,26 @@ describe("Security", () => {
         });
 
       // Rate limit headers should be present (standard headers)
+      expect(res.headers["ratelimit-limit"]).toBeDefined();
+      expect(res.headers["ratelimit-remaining"]).toBeDefined();
+    });
+
+    it("falls back to the request IP when auth subject is missing", async () => {
+      const res = await request(app)
+        .post("/mcp")
+        .set("Authorization", "Bearer no-sub-token")
+        .set("Content-Type", "application/json")
+        .send({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "initialize",
+          params: {
+            protocolVersion: "2025-03-26",
+            capabilities: {},
+            clientInfo: { name: "test", version: "1.0" },
+          },
+        });
+
       expect(res.headers["ratelimit-limit"]).toBeDefined();
       expect(res.headers["ratelimit-remaining"]).toBeDefined();
     });
