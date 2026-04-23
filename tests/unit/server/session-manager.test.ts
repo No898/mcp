@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { SessionManager } from "../../../src/server/session-manager.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { initializeRealMcpSession } from "../../helpers/real-mcp-transport.js";
 
 function createMockTransport(): StreamableHTTPServerTransport {
   return {
@@ -84,7 +85,7 @@ describe("SessionManager", () => {
       manager.createSession(
         "session-1",
         createMockTransport(),
-        createMockServer(),
+        createMockServer()
       );
 
       const sessionBefore = manager.getSession("session-1")!;
@@ -118,10 +119,52 @@ describe("SessionManager", () => {
       expect(server.close).toHaveBeenCalled();
     });
 
+    it("does not recurse when transport.close() triggers onclose", () => {
+      const close = vi.fn(() => {
+        if (close.mock.calls.length > 1) {
+          throw new Error("recursive close");
+        }
+        manager.closeSession("session-1");
+      });
+      const transport = {
+        close,
+        sessionId: "session-1",
+      } as unknown as StreamableHTTPServerTransport;
+      const server = createMockServer();
+      manager.createSession("session-1", transport, server);
+
+      manager.closeSession("session-1");
+
+      expect(manager.activeCount).toBe(0);
+      expect(close).toHaveBeenCalledTimes(1);
+      expect(server.close).toHaveBeenCalledTimes(1);
+    });
+
     it("does nothing for non-existent session", () => {
       // Should not throw
       manager.closeSession("non-existent");
       expect(manager.activeCount).toBe(0);
+    });
+  });
+
+  describe("real MCP transport lifecycle", () => {
+    it("initializes and closes a real MCP HTTP transport without recursion", async () => {
+      const harness = await initializeRealMcpSession({
+        manager,
+        sessionId: "real-session-1",
+      });
+
+      expect(harness.initResponse.status).toBe(200);
+      expect(harness.initResponse.headers.get("mcp-session-id")).toBe(
+        "real-session-1"
+      );
+      expect(harness.sessionId).toBe("real-session-1");
+      expect(manager.activeCount).toBe(1);
+
+      manager.closeSession(harness.sessionId);
+
+      expect(manager.activeCount).toBe(0);
+      expect(manager.getSession(harness.sessionId)).toBeUndefined();
     });
   });
 
@@ -147,16 +190,8 @@ describe("SessionManager", () => {
     });
 
     it("keeps sessions that were recently active", () => {
-      manager.createSession(
-        "s1",
-        createMockTransport(),
-        createMockServer(),
-      );
-      manager.createSession(
-        "s2",
-        createMockTransport(),
-        createMockServer(),
-      );
+      manager.createSession("s1", createMockTransport(), createMockServer());
+      manager.createSession("s2", createMockTransport(), createMockServer());
 
       manager.startCleanup(1000);
 
@@ -195,6 +230,27 @@ describe("SessionManager", () => {
       expect(server2.close).toHaveBeenCalled();
     });
 
+    it("does not recurse when closeAll triggers transport onclose", async () => {
+      const close = vi.fn(() => {
+        if (close.mock.calls.length > 1) {
+          throw new Error("recursive close");
+        }
+        manager.closeSession("s1");
+      });
+      const transport = {
+        close,
+        sessionId: "s1",
+      } as unknown as StreamableHTTPServerTransport;
+      const server = createMockServer();
+      manager.createSession("s1", transport, server);
+
+      await manager.closeAll();
+
+      expect(manager.activeCount).toBe(0);
+      expect(close).toHaveBeenCalledTimes(1);
+      expect(server.close).toHaveBeenCalledTimes(1);
+    });
+
     it("handles errors during close gracefully", async () => {
       const transport = createMockTransport();
       const server = {
@@ -216,19 +272,19 @@ describe("SessionManager", () => {
       limitedManager.createSession(
         "s1",
         createMockTransport(),
-        createMockServer(),
+        createMockServer()
       );
       limitedManager.createSession(
         "s2",
         createMockTransport(),
-        createMockServer(),
+        createMockServer()
       );
 
       expect(() => {
         limitedManager.createSession(
           "s3",
           createMockTransport(),
-          createMockServer(),
+          createMockServer()
         );
       }).toThrow("Maximum session limit reached");
 
@@ -241,12 +297,12 @@ describe("SessionManager", () => {
       limitedManager.createSession(
         "s1",
         createMockTransport(),
-        createMockServer(),
+        createMockServer()
       );
       limitedManager.createSession(
         "s2",
         createMockTransport(),
-        createMockServer(),
+        createMockServer()
       );
 
       limitedManager.closeSession("s1");
@@ -255,7 +311,7 @@ describe("SessionManager", () => {
       limitedManager.createSession(
         "s3",
         createMockTransport(),
-        createMockServer(),
+        createMockServer()
       );
       expect(limitedManager.activeCount).toBe(2);
     });
@@ -264,11 +320,7 @@ describe("SessionManager", () => {
   describe("stopCleanup", () => {
     it("stops the cleanup interval", () => {
       manager.startCleanup(1000);
-      manager.createSession(
-        "s1",
-        createMockTransport(),
-        createMockServer(),
-      );
+      manager.createSession("s1", createMockTransport(), createMockServer());
 
       manager.stopCleanup();
 

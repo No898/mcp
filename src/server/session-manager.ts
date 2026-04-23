@@ -27,7 +27,7 @@ export class SessionManager {
   createSession(
     sessionId: string,
     transport: StreamableHTTPServerTransport,
-    server: McpServer,
+    server: McpServer
   ): void {
     if (this.sessions.size >= this.maxSessions) {
       throw new Error("Maximum session limit reached");
@@ -59,9 +59,9 @@ export class SessionManager {
   closeSession(sessionId: string): void {
     const session = this.sessions.get(sessionId);
     if (session) {
+      this.sessions.delete(sessionId);
       session.transport.close?.();
       session.server.close();
-      this.sessions.delete(sessionId);
       logger.info("Session closed", {
         sessionId,
         activeSessions: this.sessions.size,
@@ -72,7 +72,9 @@ export class SessionManager {
   async closeAll(): Promise<void> {
     const count = this.sessions.size;
     const closePromises: Promise<void>[] = [];
-    for (const [id, session] of this.sessions) {
+    const sessions = Array.from(this.sessions);
+    this.sessions.clear();
+    for (const [id, session] of sessions) {
       closePromises.push(
         Promise.resolve()
           .then(() => {
@@ -84,11 +86,10 @@ export class SessionManager {
               sessionId: id,
               error: (err as Error).message,
             });
-          }),
+          })
       );
     }
     await Promise.all(closePromises);
-    this.sessions.clear();
     logger.info("All sessions closed", { closedCount: count });
   }
 
@@ -98,9 +99,9 @@ export class SessionManager {
       let expired = 0;
       for (const [id, session] of this.sessions) {
         if (now - session.lastActivity > this.idleTimeout) {
+          this.sessions.delete(id);
           session.transport.close?.();
           session.server.close();
-          this.sessions.delete(id);
           expired++;
         }
       }
