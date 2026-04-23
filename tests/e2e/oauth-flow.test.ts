@@ -185,6 +185,11 @@ vi.mock("@modelcontextprotocol/sdk/server/auth/router.js", () => ({
 
 import request from "supertest";
 import { createApp } from "../../src/server-http.js";
+import {
+  disableTransportOnCloseCallbacks,
+  MCP_STREAMABLE_HTTP_ACCEPT,
+  parseJsonRpcResponse,
+} from "../helpers/mcp-http.js";
 
 describe("E2E OAuth Flow", () => {
   let app: ReturnType<typeof createApp>["app"];
@@ -199,6 +204,9 @@ describe("E2E OAuth Flow", () => {
 
   afterAll(async () => {
     sessionManager.stopCleanup();
+    // closeAll() owns teardown in this test, so prevent transport callbacks
+    // from re-entering the session manager while the harness is shutting down.
+    disableTransportOnCloseCallbacks(sessionManager);
     await sessionManager.closeAll();
     mockServer.listen({ onUnhandledRequest: "error" });
   });
@@ -276,6 +284,7 @@ describe("E2E OAuth Flow", () => {
     const mcpRes = await request(app)
       .post("/mcp")
       .set("Authorization", `Bearer ${accessToken}`)
+      .set("Accept", MCP_STREAMABLE_HTTP_ACCEPT)
       .set("Content-Type", "application/json")
       .send({
         jsonrpc: "2.0",
@@ -288,8 +297,15 @@ describe("E2E OAuth Flow", () => {
         },
       });
 
-    expect(mcpRes.status).not.toBe(401);
-    expect(mcpRes.status).not.toBe(403);
+    expect(mcpRes.status).toBe(200);
+    expect(mcpRes.headers["mcp-session-id"]).toEqual(expect.any(String));
+    expect(parseJsonRpcResponse(mcpRes)).toMatchObject({
+      jsonrpc: "2.0",
+      id: 1,
+      result: expect.objectContaining({
+        protocolVersion: expect.any(String),
+      }),
+    });
   });
 
   it("Step 4: POST /token with refresh token issues new access token", async () => {
@@ -369,6 +385,7 @@ describe("E2E OAuth Flow", () => {
     const mcpRes = await request(app)
       .post("/mcp")
       .set("Authorization", `Bearer ${newAccessToken}`)
+      .set("Accept", MCP_STREAMABLE_HTTP_ACCEPT)
       .set("Content-Type", "application/json")
       .send({
         jsonrpc: "2.0",
@@ -381,7 +398,15 @@ describe("E2E OAuth Flow", () => {
         },
       });
 
-    expect(mcpRes.status).not.toBe(401);
+    expect(mcpRes.status).toBe(200);
+    expect(mcpRes.headers["mcp-session-id"]).toEqual(expect.any(String));
+    expect(parseJsonRpcResponse(mcpRes)).toMatchObject({
+      jsonrpc: "2.0",
+      id: 1,
+      result: expect.objectContaining({
+        protocolVersion: expect.any(String),
+      }),
+    });
   });
 
   it("Metadata endpoints return correct OAuth discovery data", async () => {

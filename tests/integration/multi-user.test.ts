@@ -40,6 +40,11 @@ vi.mock("@modelcontextprotocol/sdk/server/auth/router.js", () => ({
 
 import request from "supertest";
 import { createApp } from "../../src/server-http.js";
+import {
+  disableTransportOnCloseCallbacks,
+  MCP_STREAMABLE_HTTP_ACCEPT,
+  parseJsonRpcResponse,
+} from "../helpers/mcp-http.js";
 
 describe("Multi-user isolation", () => {
   let app: ReturnType<typeof createApp>["app"];
@@ -54,6 +59,9 @@ describe("Multi-user isolation", () => {
 
   afterAll(async () => {
     sessionManager.stopCleanup();
+    // closeAll() owns teardown in this test, so prevent transport callbacks
+    // from re-entering the session manager while the harness is shutting down.
+    disableTransportOnCloseCallbacks(sessionManager);
     await sessionManager.closeAll();
     mockServer.listen({ onUnhandledRequest: "error" });
   });
@@ -63,6 +71,7 @@ describe("Multi-user isolation", () => {
     const res1 = await request(app)
       .post("/mcp")
       .set("Authorization", "Bearer token-user1")
+      .set("Accept", MCP_STREAMABLE_HTTP_ACCEPT)
       .set("Content-Type", "application/json")
       .send({
         jsonrpc: "2.0",
@@ -79,6 +88,7 @@ describe("Multi-user isolation", () => {
     const res2 = await request(app)
       .post("/mcp")
       .set("Authorization", "Bearer token-user2")
+      .set("Accept", MCP_STREAMABLE_HTTP_ACCEPT)
       .set("Content-Type", "application/json")
       .send({
         jsonrpc: "2.0",
@@ -91,17 +101,30 @@ describe("Multi-user isolation", () => {
         },
       });
 
-    // Both should succeed (not 401/403)
-    expect(res1.status).not.toBe(401);
-    expect(res2.status).not.toBe(401);
+    expect(res1.status).toBe(200);
+    expect(res2.status).toBe(200);
+    expect(parseJsonRpcResponse(res1)).toMatchObject({
+      jsonrpc: "2.0",
+      id: 1,
+      result: expect.objectContaining({
+        protocolVersion: expect.any(String),
+      }),
+    });
+    expect(parseJsonRpcResponse(res2)).toMatchObject({
+      jsonrpc: "2.0",
+      id: 1,
+      result: expect.objectContaining({
+        protocolVersion: expect.any(String),
+      }),
+    });
 
     // They should get different session IDs
     const sessionId1 = res1.headers["mcp-session-id"];
     const sessionId2 = res2.headers["mcp-session-id"];
 
-    if (sessionId1 && sessionId2) {
-      expect(sessionId1).not.toBe(sessionId2);
-    }
+    expect(sessionId1).toEqual(expect.any(String));
+    expect(sessionId2).toEqual(expect.any(String));
+    expect(sessionId1).not.toBe(sessionId2);
   });
 
   it("sessions are isolated — one user's session ID doesn't work for another", async () => {
@@ -109,6 +132,7 @@ describe("Multi-user isolation", () => {
     const initRes = await request(app)
       .post("/mcp")
       .set("Authorization", "Bearer token-user1")
+      .set("Accept", MCP_STREAMABLE_HTTP_ACCEPT)
       .set("Content-Type", "application/json")
       .send({
         jsonrpc: "2.0",
@@ -121,8 +145,12 @@ describe("Multi-user isolation", () => {
         },
       });
 
+    expect(initRes.status).toBe(200);
     const sessionId = initRes.headers["mcp-session-id"];
-    if (!sessionId) return; // Skip if transport doesn't return session IDs
+    expect(sessionId).toEqual(expect.any(String));
+    if (typeof sessionId !== "string") {
+      throw new Error("Expected MCP initialize response to include session ID");
+    }
 
     // User 2 tries to use user 1's session — should still work at HTTP level
     // (session is managed by session ID, not by auth token at that layer)
@@ -132,6 +160,7 @@ describe("Multi-user isolation", () => {
       .post("/mcp")
       .set("Authorization", "Bearer token-user2")
       .set("Mcp-Session-Id", sessionId)
+      .set("Accept", MCP_STREAMABLE_HTTP_ACCEPT)
       .set("Content-Type", "application/json")
       .send({
         jsonrpc: "2.0",

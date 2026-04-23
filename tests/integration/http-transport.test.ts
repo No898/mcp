@@ -79,6 +79,11 @@ vi.mock("@modelcontextprotocol/sdk/server/auth/router.js", () => ({
 
 import request from "supertest";
 import { createApp } from "../../src/server-http.js";
+import {
+  disableTransportOnCloseCallbacks,
+  MCP_STREAMABLE_HTTP_ACCEPT,
+  parseJsonRpcResponse,
+} from "../helpers/mcp-http.js";
 
 describe("HTTP Transport", () => {
   let app: ReturnType<typeof createApp>["app"];
@@ -95,6 +100,9 @@ describe("HTTP Transport", () => {
 
   afterAll(async () => {
     sessionManager.stopCleanup();
+    // closeAll() owns teardown in this test, so prevent transport callbacks
+    // from re-entering the session manager while the harness is shutting down.
+    disableTransportOnCloseCallbacks(sessionManager);
     await sessionManager.closeAll();
 
     // Restart MSW for subsequent test files
@@ -152,10 +160,11 @@ describe("HTTP Transport", () => {
   });
 
   describe("MCP endpoint with valid auth", () => {
-    it("accepts POST with valid Bearer token (initialize)", async () => {
+    it("initializes a Streamable HTTP session with valid Bearer token", async () => {
       const res = await request(app)
         .post("/mcp")
         .set("Authorization", "Bearer test-token")
+        .set("Accept", MCP_STREAMABLE_HTTP_ACCEPT)
         .set("Content-Type", "application/json")
         .send({
           jsonrpc: "2.0",
@@ -168,9 +177,21 @@ describe("HTTP Transport", () => {
           },
         });
 
-      // Should not be 401 or 403
-      expect(res.status).not.toBe(401);
-      expect(res.status).not.toBe(403);
+      expect(res.status).toBe(200);
+      expect(res.headers["mcp-session-id"]).toEqual(expect.any(String));
+
+      const jsonRpc = parseJsonRpcResponse(res);
+      expect(jsonRpc).toMatchObject({
+        jsonrpc: "2.0",
+        id: 1,
+        result: expect.objectContaining({
+          protocolVersion: expect.any(String),
+          serverInfo: expect.objectContaining({
+            name: expect.any(String),
+            version: expect.any(String),
+          }),
+        }),
+      });
     });
 
     it("returns 404 for non-existent session", async () => {
