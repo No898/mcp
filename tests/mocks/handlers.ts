@@ -487,7 +487,11 @@ export const handlers = [
     return HttpResponse.json({ project_id: Number(params.projectId), label_id: body.label_id });
   }),
 
-  http.delete(`${BASE_URL}/project/:projectId/label`, () => {
+  http.post(`${BASE_URL}/project-labels/remove-from-project/:projectId`, async ({ request }) => {
+    const body = await request.json() as Record<string, unknown>;
+    if (body.id !== 2) {
+      return HttpResponse.json({ message: "Missing label ID" }, { status: 422 });
+    }
     return new HttpResponse(null, { status: 204 });
   }),
 

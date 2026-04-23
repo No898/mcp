@@ -14,7 +14,15 @@ export const removeLabelFromProjectTool: ToolDefinition<typeof inputSchema> = {
     destructiveHint: true,
   },
   handler: async (args, client) => {
-    await client.delete(`/project/${args.project_id}/label`);
-    return { success: true, message: "Label removed from project successfully" };
+    await client.post(
+      `/project-labels/remove-from-project/${args.project_id}`,
+      {
+        id: args.label_id,
+      }
+    );
+    return {
+      success: true,
+      message: "Label removed from project successfully",
+    };
   },
 };
